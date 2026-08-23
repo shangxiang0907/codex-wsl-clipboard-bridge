@@ -1017,7 +1017,7 @@ main() {
     process_with_retry
     while IFS= read -r event <&8; do
         sleep 0.08
-        while IFS= read -r -t 0.01 event <&8; do :; done
+        while IFS= read -r -t 0.01 _ <&8; do :; done
         process_with_retry
     done
 
@@ -1237,12 +1237,14 @@ set -Eeuo pipefail
 umask 077
 
 readonly service_name="codex-clipboard-bridge.service"
-readonly installer_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+installer_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly installer_dir
 readonly bin_target="${HOME}/.local/bin/codex-clipboard-bridge"
 readonly watcher_target="${HOME}/.local/libexec/codex-clipboard-bridge/x11-clipboard-watch.py"
 readonly unit_target="${HOME}/.config/systemd/user/${service_name}"
 readonly data_dir="${HOME}/.local/share/codex-clipboard-bridge"
-readonly backup_dir="${data_dir}/backups/$(date -u +'%Y%m%dT%H%M%SZ')-$$"
+backup_dir="${data_dir}/backups/$(date -u +'%Y%m%dT%H%M%SZ')-$$"
+readonly backup_dir
 
 rollback_armed=0
 
@@ -1315,7 +1317,6 @@ atomic_install() {
 
 main() {
     local command_name
-    local attempt
     local tasks_current
 
     for command_name in bash date flock grep install mktemp python3 sha256sum stat systemctl timeout wl-paste xclip; do
@@ -1363,7 +1364,7 @@ main() {
     systemctl --user enable "${service_name}" >/dev/null
     systemctl --user restart "${service_name}"
 
-    for attempt in 1 2 3 4 5; do
+    for _ in 1 2 3 4 5; do
         systemctl --user is-active --quiet "${service_name}" && break
         sleep 0.2
     done
@@ -1428,7 +1429,8 @@ C:\Users\User\Documents\Codex\2026-08-22\wo\work\codex-clipboard-bridge\verify.s
 set -Eeuo pipefail
 umask 077
 
-readonly project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly project_dir
 event_file="$(mktemp /tmp/codex-xfixes-events.XXXXXX)"
 image_file="$(mktemp /tmp/codex-xfixes-image.XXXXXX.png)"
 watcher_pid=""
@@ -1481,6 +1483,7 @@ readonly fixture="${1:-/tmp/clipboard.bmp}"
 output="$(mktemp /tmp/codex-clipboard-test.XXXXXX.png)"
 
 cleanup() {
+    # shellcheck disable=SC2317  # Invoked indirectly by trap.
     rm -f -- "${output}"
 }
 trap cleanup EXIT INT TERM HUP

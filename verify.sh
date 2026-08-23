@@ -3,7 +3,8 @@
 set -Eeuo pipefail
 umask 077
 
-readonly project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly project_dir
 event_file="$(mktemp /tmp/codex-xfixes-events.XXXXXX)"
 image_file="$(mktemp /tmp/codex-xfixes-image.XXXXXX.png)"
 watcher_pid=""

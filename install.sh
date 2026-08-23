@@ -4,12 +4,14 @@ set -Eeuo pipefail
 umask 077
 
 readonly service_name="codex-clipboard-bridge.service"
-readonly installer_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+installer_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly installer_dir
 readonly bin_target="${HOME}/.local/bin/codex-clipboard-bridge"
 readonly watcher_target="${HOME}/.local/libexec/codex-clipboard-bridge/x11-clipboard-watch.py"
 readonly unit_target="${HOME}/.config/systemd/user/${service_name}"
 readonly data_dir="${HOME}/.local/share/codex-clipboard-bridge"
-readonly backup_dir="${data_dir}/backups/$(date -u +'%Y%m%dT%H%M%SZ')-$$"
+backup_dir="${data_dir}/backups/$(date -u +'%Y%m%dT%H%M%SZ')-$$"
+readonly backup_dir
 
 rollback_armed=0
 
@@ -82,7 +84,6 @@ atomic_install() {
 
 main() {
     local command_name
-    local attempt
     local tasks_current
 
     for command_name in bash date flock grep install mktemp python3 sha256sum stat systemctl timeout wl-paste xclip; do
@@ -130,7 +131,7 @@ main() {
     systemctl --user enable "${service_name}" >/dev/null
     systemctl --user restart "${service_name}"
 
-    for attempt in 1 2 3 4 5; do
+    for _ in 1 2 3 4 5; do
         systemctl --user is-active --quiet "${service_name}" && break
         sleep 0.2
     done

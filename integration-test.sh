@@ -7,6 +7,7 @@ readonly fixture="${1:-/tmp/clipboard.bmp}"
 output="$(mktemp /tmp/codex-clipboard-test.XXXXXX.png)"
 
 cleanup() {
+    # shellcheck disable=SC2317  # Invoked indirectly by trap.
     rm -f -- "${output}"
 }
 trap cleanup EXIT INT TERM HUP
