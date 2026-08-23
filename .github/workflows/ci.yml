@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
+
+      - name: Check Bash syntax
+        run: |
+          bash -n codex-clipboard-bridge
+          bash -n install.sh
+          bash -n uninstall.sh
+          bash -n verify.sh
+          bash -n integration-test.sh
+
+      - name: Run ShellCheck
+        run: shellcheck codex-clipboard-bridge install.sh uninstall.sh verify.sh integration-test.sh
+
+      - name: Check Python syntax
+        run: python3 -m py_compile x11-clipboard-watch.py

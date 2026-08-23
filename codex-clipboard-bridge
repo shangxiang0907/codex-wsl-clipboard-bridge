@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+umask 077
+
+readonly program_name="codex-clipboard-bridge"
+readonly max_input_bytes="${CODEX_CLIPBOARD_MAX_INPUT_BYTES:-134217728}"
+readonly max_pixels="${CODEX_CLIPBOARD_MAX_PIXELS:-100000000}"
+
+export DISPLAY="${DISPLAY:-:0}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export MAGICK_MEMORY_LIMIT="${MAGICK_MEMORY_LIMIT:-256MiB}"
+export MAGICK_MAP_LIMIT="${MAGICK_MAP_LIMIT:-512MiB}"
+export MAGICK_DISK_LIMIT="${MAGICK_DISK_LIMIT:-256MiB}"
+export MAGICK_TIME_LIMIT="${MAGICK_TIME_LIMIT:-20}"
+export LC_ALL=C
+
+readonly state_dir="${XDG_RUNTIME_DIR}/${program_name}"
+readonly watcher="${CODEX_CLIPBOARD_WATCHER:-${HOME}/.local/libexec/${program_name}/x11-clipboard-watch.py}"
+readonly source_hash_file="${state_dir}/last-source.sha256"
+readonly pixel_hash_file="${state_dir}/last-pixels.sha256"
+readonly event_fifo="${state_dir}/events.fifo"
+
+watcher_pid=""
+candidate_bmp=""
+candidate_png=""
+declare -a convert_command
+declare -a inspect_command
+
+log() {
+    printf '%s: %s\n' "${program_name}" "$*" >&2
+}
+
+cleanup_candidates() {
+    [[ -z "${candidate_bmp}" ]] || rm -f -- "${candidate_bmp}"
+    [[ -z "${candidate_png}" ]] || rm -f -- "${candidate_png}"
+    candidate_bmp=""
+    candidate_png=""
+}
+
+cleanup() {
+    local exit_code=$?
+
+    trap - EXIT INT TERM HUP
+    cleanup_candidates
+    rm -f -- "${event_fifo}"
+
+    if [[ -n "${watcher_pid}" ]] && kill -0 "${watcher_pid}" 2>/dev/null; then
+        kill "${watcher_pid}" 2>/dev/null || true
+        wait "${watcher_pid}" 2>/dev/null || true
+    fi
+
+    exit "${exit_code}"
+}
+
+write_state() {
+    local value=$1
+    local destination=$2
+    local temporary
+
+    temporary="$(mktemp --tmpdir="${state_dir}" state.XXXXXX)"
+    printf '%s\n' "${value}" >"${temporary}"
+    mv -f -- "${temporary}" "${destination}"
+}
+
+read_state() {
+    local source=$1
+
+    if [[ -r "${source}" ]]; then
+        IFS= read -r REPLY <"${source}" || true
+        printf '%s' "${REPLY:-}"
+    fi
+}
+
+clear_loop_state() {
+    rm -f -- "${source_hash_file}" "${pixel_hash_file}"
+}
+
+process_clipboard() {
+    local clipboard_types
+    local source_hash
+    local previous_source_hash
+    local pixel_hash
+    local previous_pixel_hash
+    local dimensions
+    local width
+    local height
+    local input_size
+    local types_error
+    local types_error_file
+
+    cleanup_candidates
+
+    types_error_file="$(mktemp --tmpdir="${state_dir}" types-error.XXXXXX)"
+    if ! clipboard_types="$(timeout 3s wl-paste --list-types 2>"${types_error_file}")"; then
+        types_error="$(<"${types_error_file}")"
+        rm -f -- "${types_error_file}"
+        if [[ "${types_error}" == "Nothing is copied" ]]; then
+            clear_loop_state
+            return 0
+        fi
+        log "cannot query the Wayland clipboard"
+        return 20
+    fi
+    rm -f -- "${types_error_file}"
+
+    if ! grep -Fxq 'image/bmp' <<<"${clipboard_types}"; then
+        if grep -Fxq 'image/png' <<<"${clipboard_types}"; then
+            rm -f -- "${source_hash_file}"
+        else
+            clear_loop_state
+        fi
+        return 0
+    fi
+
+    candidate_bmp="$(mktemp --tmpdir="${state_dir}" candidate.XXXXXX.bmp)"
+    if ! timeout 5s wl-paste --type image/bmp >"${candidate_bmp}"; then
+        log "failed to read image/bmp from the Wayland clipboard"
+        return 21
+    fi
+
+    input_size="$(stat -c '%s' -- "${candidate_bmp}")"
+    if ((input_size == 0)); then
+        log "ignored an empty BMP clipboard payload"
+        return 22
+    fi
+    if ((input_size > max_input_bytes)); then
+        log "rejected BMP payload (${input_size} bytes; limit ${max_input_bytes})"
+        return 23
+    fi
+
+    source_hash="$(sha256sum -- "${candidate_bmp}")"
+    source_hash="${source_hash%% *}"
+    previous_source_hash="$(read_state "${source_hash_file}")"
+    if [[ "${source_hash}" == "${previous_source_hash}" ]]; then
+        return 0
+    fi
+
+    if ! dimensions="$(timeout 5s "${inspect_command[@]}" -format '%w %h' -- "${candidate_bmp}")"; then
+        log "ImageMagick could not inspect the BMP clipboard payload"
+        return 24
+    fi
+    read -r width height <<<"${dimensions}"
+    if [[ ! "${width}" =~ ^[0-9]+$ || ! "${height}" =~ ^[0-9]+$ ]] ||
+        ((width == 0 || height == 0 || width > max_pixels / height)); then
+        log "rejected invalid or oversized image dimensions (${dimensions})"
+        return 25
+    fi
+
+    candidate_png="$(mktemp --tmpdir="${state_dir}" candidate.XXXXXX.png)"
+    if ! timeout 25s "${convert_command[@]}" \
+        -limit memory "${MAGICK_MEMORY_LIMIT}" \
+        -limit map "${MAGICK_MAP_LIMIT}" \
+        -limit disk "${MAGICK_DISK_LIMIT}" \
+        -limit time "${MAGICK_TIME_LIMIT}" \
+        "${candidate_bmp}" -strip "PNG32:${candidate_png}"; then
+        log "ImageMagick failed to convert the clipboard image"
+        return 26
+    fi
+
+    if ! pixel_hash="$(
+        timeout 25s "${convert_command[@]}" \
+            -limit memory "${MAGICK_MEMORY_LIMIT}" \
+            -limit map "${MAGICK_MAP_LIMIT}" \
+            -limit disk "${MAGICK_DISK_LIMIT}" \
+            -limit time "${MAGICK_TIME_LIMIT}" \
+            "${candidate_png}" -alpha on -depth 8 rgba:- |
+            sha256sum
+    )"; then
+        log "failed to calculate the normalized image hash"
+        return 27
+    fi
+    pixel_hash="${pixel_hash%% *}"
+    previous_pixel_hash="$(read_state "${pixel_hash_file}")"
+
+    if [[ "${pixel_hash}" != "${previous_pixel_hash}" ]]; then
+        if ! timeout 10s xclip -selection clipboard -t image/png -i "${candidate_png}"; then
+            log "failed to publish image/png to the X11 clipboard"
+            return 28
+        fi
+        write_state "${pixel_hash}" "${pixel_hash_file}"
+        log "bridged ${width}x${height} image (${input_size} byte BMP) to X11 as PNG"
+    fi
+
+    write_state "${source_hash}" "${source_hash_file}"
+    cleanup_candidates
+    return 0
+}
+
+process_with_retry() {
+    local attempt
+    local result=0
+
+    for attempt in 1 2 3; do
+        if process_clipboard; then
+            return 0
+        else
+            result=$?
+        fi
+        ((attempt == 3)) || sleep "0.${attempt}"
+    done
+
+    log "clipboard event failed after 3 attempts (status ${result})"
+    return 0
+}
+
+main() {
+    local required
+    local event
+
+    for required in flock grep mktemp python3 sha256sum stat timeout wl-paste xclip; do
+        command -v "${required}" >/dev/null 2>&1 || {
+            log "required command is missing: ${required}"
+            return 69
+        }
+    done
+    if command -v magick >/dev/null 2>&1; then
+        convert_command=(magick)
+        inspect_command=(magick identify)
+    elif command -v convert >/dev/null 2>&1 && command -v identify >/dev/null 2>&1; then
+        convert_command=(convert)
+        inspect_command=(identify)
+    else
+        log "ImageMagick is required (magick, or convert plus identify)"
+        return 69
+    fi
+    [[ -r "${watcher}" ]] || {
+        log "X11 watcher is missing: ${watcher}"
+        return 69
+    }
+
+    mkdir -p -- "${state_dir}"
+    chmod 700 -- "${state_dir}"
+    exec 9>"${state_dir}/bridge.lock"
+    if ! flock -n 9; then
+        log "another bridge instance is already running"
+        return 0
+    fi
+
+    trap cleanup EXIT INT TERM HUP
+    rm -f -- "${event_fifo}"
+    mkfifo -m 600 -- "${event_fifo}"
+
+    python3 -B "${watcher}" >"${event_fifo}" &
+    watcher_pid=$!
+    exec 8<"${event_fifo}"
+
+    process_with_retry
+    while IFS= read -r event <&8; do
+        sleep 0.08
+        while IFS= read -r -t 0.01 event <&8; do :; done
+        process_with_retry
+    done
+
+    wait "${watcher_pid}" || true
+    log "X11 event watcher exited unexpectedly"
+    return 70
+}
+
+main "$@"
