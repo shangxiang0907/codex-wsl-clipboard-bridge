@@ -1,5 +1,7 @@
 # 让 WSL 里的 Codex CLI 正确粘贴 Windows 截图：一次跨 Wayland/X11 剪贴板排障实录
 
+[项目说明（English）](./README.md) | [项目说明（简体中文）](./README.zh-CN.md)
+
 > 环境记录日期：2026-08-24  
 > 实测环境：Windows + WSL2/WSLg + Ubuntu 26.04 开发版 + Git Bash 终端窗口 + Codex CLI 0.149.0  
 > 最终方案：Wayland BMP → PNG → X11 CLIPBOARD 的事件驱动型用户服务
