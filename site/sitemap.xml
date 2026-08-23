@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/"/>
+  </url>
+  <url>
+    <loc>https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/"/>
+  </url>
+  <url>
+    <loc>https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/"/>
+  </url>
+</urlset>

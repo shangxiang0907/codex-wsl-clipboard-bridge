@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Codex WSL Clipboard Bridge — Choose language</title>
+    <meta name="description" content="Fix Codex CLI image paste in WSL and WSLg. Choose English or 简体中文 documentation.">
+    <meta name="theme-color" content="#08131f">
+    <link rel="canonical" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/">
+    <link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/">
+    <link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/">
+    <link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/">
+    <link rel="stylesheet" href="assets/styles.css">
+    <script src="assets/language.js" defer></script>
+  </head>
+  <body class="language-gate">
+    <a class="skip-link" href="#content">Skip to content</a>
+    <main id="content" class="gate-shell">
+      <div class="brand-mark" aria-hidden="true"><span>&gt;_</span></div>
+      <p class="eyebrow">OPEN SOURCE · WINDOWS ↔ WSLg</p>
+      <h1>Codex WSL<br>Clipboard Bridge</h1>
+      <p class="gate-lede">Make Windows screenshots paste correctly into Codex CLI running inside WSL.</p>
+      <p class="gate-lede zh">让运行在 WSL 中的 Codex CLI 正确粘贴 Windows 截图。</p>
+
+      <div class="language-grid" aria-label="Choose documentation language">
+        <a class="language-card" data-language="en" href="en/">
+          <span class="language-code">EN</span>
+          <strong>English</strong>
+          <span>Read documentation</span>
+        </a>
+        <a class="language-card" data-language="zh-CN" href="zh-CN/">
+          <span class="language-code">中文</span>
+          <strong>简体中文</strong>
+          <span>阅读项目文档</span>
+        </a>
+      </div>
+      <p id="language-hint" class="language-hint" aria-live="polite">Choose a language to continue.</p>
+
+      <div class="signal-line" aria-label="Clipboard conversion flow">
+        <span>Windows clipboard</span><b>→</b><span>Wayland BMP</span><b>→</b><span>X11 PNG</span><b>→</b><span>Codex CLI</span>
+      </div>
+
+      <a class="text-link" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge">View source on GitHub ↗</a>
+    </main>
+  </body>
+</html>

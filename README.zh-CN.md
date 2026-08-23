@@ -1,6 +1,6 @@
 # Codex WSL 剪贴板桥接器
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+[项目网站](https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/) | [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 这是一个事件驱动的剪贴板兼容桥接服务，让运行在 WSLg 中的 Codex CLI
 可以通过 `Ctrl+V` 粘贴 Windows 截图。

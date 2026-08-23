@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fix Codex CLI image paste in WSL | Codex WSL Clipboard Bridge</title>
+    <meta name="description" content="An event-driven bridge that fixes 'no image on clipboard' when pasting Windows screenshots into Codex CLI inside WSL and WSLg.">
+    <meta name="theme-color" content="#08131f">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Codex WSL Clipboard Bridge">
+    <meta property="og:description" content="Fix Codex CLI image paste in WSL/WSLg with a local, event-driven BMP-to-PNG clipboard bridge.">
+    <meta property="og:url" content="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/">
+    <link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/">
+    <link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/">
+    <link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/">
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="../assets/language.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Codex WSL Clipboard Bridge",
+        "description": "An event-driven clipboard compatibility bridge for pasting Windows screenshots into Codex CLI inside WSLg.",
+        "codeRepository": "https://github.com/shangxiang0907/codex-wsl-clipboard-bridge",
+        "programmingLanguage": ["Bash", "Python"],
+        "runtimePlatform": "Windows 11, WSL2, WSLg, Linux",
+        "license": "https://opensource.org/license/mit"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <a class="wordmark" href="../" aria-label="Codex WSL Clipboard Bridge home"><span>&gt;_</span> Clipboard Bridge</a>
+      <nav aria-label="Primary navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#install">Install</a>
+        <a href="#limitations">Limitations</a>
+        <a data-language="zh-CN" href="../zh-CN/" lang="zh-CN">简体中文</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero section-shell">
+        <div class="hero-copy">
+          <p class="eyebrow">A LOCAL, EVENT-DRIVEN COMPATIBILITY BRIDGE</p>
+          <h1>Paste Windows screenshots into Codex CLI on WSL.</h1>
+          <p class="hero-lede">Fix the frustrating <code>no image on clipboard</code> error without polling, cloud services, or permanent clipboard files.</p>
+          <div class="button-row">
+            <a class="button primary" href="#install">Install the bridge</a>
+            <a class="button secondary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge">View on GitHub ↗</a>
+          </div>
+          <div class="proof-row" aria-label="Project qualities">
+            <span>MIT licensed</span><span>Local only</span><span>Zero idle polling</span>
+          </div>
+        </div>
+        <div class="terminal-card" aria-label="Example Codex CLI result">
+          <div class="terminal-bar"><i></i><i></i><i></i><span>codex · WSL</span></div>
+          <pre><span class="muted">$</span> codex
+
+<span class="error">Before</span>
+Failed to paste image:
+no image on clipboard
+
+<span class="success">After</span>
+› <span class="cyan">[Image #1]</span><span class="cursor">▋</span></pre>
+        </div>
+      </section>
+
+      <section class="problem-band">
+        <div class="section-shell compact">
+          <p class="section-kicker">THE FORMAT GAP</p>
+          <h2>Codex supports images. The clipboard path is what breaks.</h2>
+          <p>In the affected WSLg setup, Windows exposes screenshots to Wayland as BMP while Codex can retrieve PNG from the X11 clipboard. The bridge safely converts and republishes that image.</p>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="section-shell content-section">
+        <p class="section-kicker">HOW IT WORKS</p>
+        <h2>A small bridge across three boundaries.</h2>
+        <div class="flow-grid">
+          <article><span class="step">01</span><strong>Observe</strong><p>XFixes watches X11 ownership changes. No timer repeatedly reads your clipboard.</p></article>
+          <article><span class="step">02</span><strong>Convert</strong><p>The service reads Wayland <code>image/bmp</code> and converts it to bounded PNG32.</p></article>
+          <article><span class="step">03</span><strong>Publish</strong><p><code>xclip</code> owns X11 <code>image/png</code>, which Codex can attach with <code>Ctrl+V</code>.</p></article>
+        </div>
+        <div class="pipeline" aria-label="Windows clipboard to Codex pipeline">
+          <span>Windows</span><b>→</b><span>WSLg</span><b>→</b><span>BMP</span><b>→</b><span>PNG32</span><b>→</b><span>Codex</span>
+        </div>
+      </section>
+
+      <section id="install" class="section-shell content-section split-section">
+        <div>
+          <p class="section-kicker">INSTALL</p>
+          <h2>Three commands, then test.</h2>
+          <p>For Windows 11 with WSL2/WSLg, a systemd-enabled Ubuntu distribution, and a Codex CLI session whose native image paste fails.</p>
+          <ul class="check-list">
+            <li>Validates WSLg, systemd, X11 and XFixes</li>
+            <li>Installs atomically with automatic rollback</li>
+            <li>Runs as a hardened user service</li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="code-label">WSL · BASH</div>
+          <pre><code>sudo apt update
+sudo apt install wl-clipboard imagemagick xclip
+
+git clone https://github.com/shangxiang0907/\
+codex-wsl-clipboard-bridge.git
+cd codex-wsl-clipboard-bridge
+bash ./install.sh</code></pre>
+        </div>
+      </section>
+
+      <section class="section-shell content-section">
+        <p class="section-kicker">VERIFY</p>
+        <h2>Confirm the fix before relying on it.</h2>
+        <div class="command-strip"><code>bash ./verify.sh</code></div>
+        <p>Copy a screenshot in Windows, focus the Codex CLI composer in WSL, and press <kbd>Ctrl</kbd> + <kbd>V</kbd>. Codex should display <code>[Image #1]</code>.</p>
+      </section>
+
+      <section id="limitations" class="section-shell content-section">
+        <p class="section-kicker">USE IT WHEN NEEDED</p>
+        <h2>A targeted workaround, not a replacement for native support.</h2>
+        <div class="notice-grid">
+          <article><strong>Try native paste first</strong><p>Later Codex or WSLg versions may fix the underlying compatibility issue.</p></article>
+          <article><strong>Only BMP input is bridged</strong><p>The current implementation targets the observed WSLg screenshot format.</p></article>
+          <article><strong>WSLg must expose X11</strong><p>The bridge relies on Wayland plus the WSLg X11 compatibility path.</p></article>
+          <article><strong>No network traffic</strong><p>Images stay local in a private runtime directory and are deleted after processing.</p></article>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <div class="section-shell compact">
+          <p class="section-kicker">STILL SEEING THE ERROR?</p>
+          <h2>Follow the full investigation or report your environment.</h2>
+          <div class="button-row centered">
+            <a class="button primary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge/blob/main/BLOG.zh-CN.md">Read the investigation</a>
+            <a class="button secondary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge/issues">Open an issue</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <span>Codex WSL Clipboard Bridge · MIT</span>
+      <span>Independent project — not an official OpenAI component.</span>
+    </footer>
+  </body>
+</html>

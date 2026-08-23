@@ -1,6 +1,6 @@
 # Codex WSL Clipboard Bridge
 
-[English](./README.md) | [简体中文](./README.zh-CN.md)
+[Project website](https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/) | [English](./README.md) | [简体中文](./README.zh-CN.md)
 
 An event-driven clipboard compatibility bridge that lets Codex CLI paste
 Windows screenshots with `Ctrl+V` when Codex runs inside WSLg.

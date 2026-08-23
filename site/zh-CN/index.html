@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>解决 WSL 中 Codex 无法粘贴图片 | Codex WSL 剪贴板桥接器</title>
+    <meta name="description" content="解决 WSL、WSLg 中 Codex CLI 按 Ctrl+V 提示 no image on clipboard、无法粘贴 Windows 截图的问题。">
+    <meta name="theme-color" content="#08131f">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Codex WSL 剪贴板桥接器">
+    <meta property="og:description" content="使用本地事件驱动的 BMP → PNG 剪贴板桥接，解决 WSL 中 Codex CLI 无法粘贴 Windows 截图的问题。">
+    <meta property="og:url" content="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/">
+    <link rel="alternate" hreflang="en" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/en/">
+    <link rel="alternate" hreflang="zh-CN" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/zh-CN/">
+    <link rel="alternate" hreflang="x-default" href="https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/">
+    <link rel="stylesheet" href="../assets/styles.css">
+    <script src="../assets/language.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "Codex WSL 剪贴板桥接器",
+        "description": "让运行在 WSLg 中的 Codex CLI 正确粘贴 Windows 截图的事件驱动兼容桥接服务。",
+        "codeRepository": "https://github.com/shangxiang0907/codex-wsl-clipboard-bridge",
+        "programmingLanguage": ["Bash", "Python"],
+        "runtimePlatform": "Windows 11、WSL2、WSLg、Linux",
+        "license": "https://opensource.org/license/mit"
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">跳转到正文</a>
+    <header class="site-header">
+      <a class="wordmark" href="../" aria-label="Codex WSL 剪贴板桥接器首页"><span>&gt;_</span> Clipboard Bridge</a>
+      <nav aria-label="主导航">
+        <a href="#how-it-works">工作原理</a>
+        <a href="#install">安装</a>
+        <a href="#limitations">局限性</a>
+        <a data-language="en" href="../en/" lang="en">English</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero section-shell">
+        <div class="hero-copy">
+          <p class="eyebrow">本地运行 · 事件驱动 · 兼容性桥接</p>
+          <h1>让 WSL 中的 Codex CLI 正确粘贴 Windows 截图。</h1>
+          <p class="hero-lede">解决令人困扰的 <code>no image on clipboard</code> 错误，无需轮询、云服务或永久保存剪贴板文件。</p>
+          <div class="button-row">
+            <a class="button primary" href="#install">安装桥接服务</a>
+            <a class="button secondary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge">查看 GitHub 仓库 ↗</a>
+          </div>
+          <div class="proof-row" aria-label="项目特性">
+            <span>MIT 许可证</span><span>纯本地处理</span><span>空闲不轮询</span>
+          </div>
+        </div>
+        <div class="terminal-card" aria-label="Codex CLI 修复效果示例">
+          <div class="terminal-bar"><i></i><i></i><i></i><span>codex · WSL</span></div>
+          <pre><span class="muted">$</span> codex
+
+<span class="error">修复前</span>
+Failed to paste image:
+no image on clipboard
+
+<span class="success">修复后</span>
+› <span class="cyan">[Image #1]</span><span class="cursor">▋</span></pre>
+        </div>
+      </section>
+
+      <section class="problem-band">
+        <div class="section-shell compact">
+          <p class="section-kicker">真正的问题：格式断层</p>
+          <h2>Codex 支持图片，出问题的是剪贴板传递链路。</h2>
+          <p>在受影响的 WSLg 环境中，Windows 截图以 BMP 暴露给 Wayland，而 Codex 能从 X11 剪贴板读取 PNG。桥接器在本地安全地转换并重新发布图片。</p>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="section-shell content-section">
+        <p class="section-kicker">工作原理</p>
+        <h2>跨越三个边界的小型桥接器。</h2>
+        <div class="flow-grid">
+          <article><span class="step">01</span><strong>监听</strong><p>XFixes 监听 X11 剪贴板所有者变化，不会使用定时器反复读取剪贴板。</p></article>
+          <article><span class="step">02</span><strong>转换</strong><p>服务读取 Wayland <code>image/bmp</code>，经过大小限制检查后转换成 PNG32。</p></article>
+          <article><span class="step">03</span><strong>发布</strong><p><code>xclip</code> 持有 X11 <code>image/png</code>，Codex 即可通过 <code>Ctrl+V</code> 附加图片。</p></article>
+        </div>
+        <div class="pipeline" aria-label="从 Windows 剪贴板到 Codex 的处理链路">
+          <span>Windows</span><b>→</b><span>WSLg</span><b>→</b><span>BMP</span><b>→</b><span>PNG32</span><b>→</b><span>Codex</span>
+        </div>
+      </section>
+
+      <section id="install" class="section-shell content-section split-section">
+        <div>
+          <p class="section-kicker">安装</p>
+          <h2>三组命令，随后验证。</h2>
+          <p>适用于 Windows 11、WSL2/WSLg、启用了 systemd 的 Ubuntu，以及原生图片粘贴失败的 Codex CLI 会话。</p>
+          <ul class="check-list">
+            <li>验证 WSLg、systemd、X11 和 XFixes</li>
+            <li>原子化安装，失败自动回滚</li>
+            <li>作为经过限制的用户服务运行</li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="code-label">WSL · BASH</div>
+          <pre><code>sudo apt update
+sudo apt install wl-clipboard imagemagick xclip
+
+git clone https://github.com/shangxiang0907/\
+codex-wsl-clipboard-bridge.git
+cd codex-wsl-clipboard-bridge
+bash ./install.sh</code></pre>
+        </div>
+      </section>
+
+      <section class="section-shell content-section">
+        <p class="section-kicker">验证</p>
+        <h2>确认修复有效后再开始使用。</h2>
+        <div class="command-strip"><code>bash ./verify.sh</code></div>
+        <p>在 Windows 中复制截图，聚焦 WSL 中的 Codex CLI 输入框，然后按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。Codex 应显示 <code>[Image #1]</code>。</p>
+      </section>
+
+      <section id="limitations" class="section-shell content-section">
+        <p class="section-kicker">仅在需要时使用</p>
+        <h2>这是针对性兼容方案，不是原生功能的替代品。</h2>
+        <div class="notice-grid">
+          <article><strong>先尝试原生粘贴</strong><p>未来 Codex 或 WSLg 版本可能已经修复底层兼容问题。</p></article>
+          <article><strong>目前仅桥接 BMP</strong><p>当前实现针对实际观察到的 WSLg 截图格式。</p></article>
+          <article><strong>WSLg 必须提供 X11</strong><p>桥接器依赖 Wayland 以及 WSLg 的 X11 兼容链路。</p></article>
+          <article><strong>不会访问网络</strong><p>图片保留在本地私有运行时目录中，并在处理后删除。</p></article>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <div class="section-shell compact">
+          <p class="section-kicker">仍然遇到错误？</p>
+          <h2>阅读完整排查实录，或者提交你的环境信息。</h2>
+          <div class="button-row centered">
+            <a class="button primary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge/blob/main/BLOG.zh-CN.md">阅读排查实录</a>
+            <a class="button secondary" href="https://github.com/shangxiang0907/codex-wsl-clipboard-bridge/issues">提交 Issue</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <span>Codex WSL Clipboard Bridge · MIT</span>
+      <span>独立项目，并非 OpenAI 官方组件。</span>
+    </footer>
+  </body>
+</html>

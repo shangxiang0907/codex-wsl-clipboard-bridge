@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/sitemap.xml
