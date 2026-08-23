@@ -207,7 +207,6 @@ process_with_retry() {
 
 main() {
     local required
-    local event
 
     for required in flock grep mktemp python3 sha256sum stat timeout wl-paste xclip; do
         command -v "${required}" >/dev/null 2>&1 || {
@@ -247,7 +246,7 @@ main() {
     exec 8<"${event_fifo}"
 
     process_with_retry
-    while IFS= read -r event <&8; do
+    while IFS= read -r _ <&8; do
         sleep 0.08
         while IFS= read -r -t 0.01 _ <&8; do :; done
         process_with_retry
