@@ -18,6 +18,7 @@ export LC_ALL=C
 
 readonly state_dir="${XDG_RUNTIME_DIR}/${program_name}"
 readonly watcher="${CODEX_CLIPBOARD_WATCHER:-${HOME}/.local/libexec/${program_name}/x11-clipboard-watch.py}"
+readonly png_owner="${CODEX_CLIPBOARD_PNG_OWNER:-${HOME}/.local/libexec/${program_name}/x11-png-owner.py}"
 readonly source_hash_file="${state_dir}/last-source.sha256"
 readonly pixel_hash_file="${state_dir}/last-pixels.sha256"
 readonly event_fifo="${state_dir}/events.fifo"
@@ -175,7 +176,7 @@ process_clipboard() {
     previous_pixel_hash="$(read_state "${pixel_hash_file}")"
 
     if [[ "${pixel_hash}" != "${previous_pixel_hash}" ]]; then
-        if ! timeout 10s xclip -selection clipboard -t image/png -i "${candidate_png}"; then
+        if ! timeout 10s python3 -B "${png_owner}" "${candidate_png}"; then
             log "failed to publish image/png to the X11 clipboard"
             return 28
         fi
@@ -208,7 +209,7 @@ process_with_retry() {
 main() {
     local required
 
-    for required in flock grep mktemp python3 sha256sum stat timeout wl-paste xclip; do
+    for required in flock grep mktemp python3 sha256sum stat timeout wl-paste; do
         command -v "${required}" >/dev/null 2>&1 || {
             log "required command is missing: ${required}"
             return 69
@@ -226,6 +227,10 @@ main() {
     fi
     [[ -r "${watcher}" ]] || {
         log "X11 watcher is missing: ${watcher}"
+        return 69
+    }
+    [[ -r "${png_owner}" ]] || {
+        log "X11 PNG owner is missing: ${png_owner}"
         return 69
     }
 

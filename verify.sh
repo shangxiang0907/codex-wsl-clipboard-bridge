@@ -18,6 +18,8 @@ trap cleanup EXIT INT TERM HUP
 bash -n "${project_dir}/codex-clipboard-bridge"
 bash -n "${project_dir}/install.sh"
 bash -n "${project_dir}/uninstall.sh"
+python3 -B -c 'import pathlib, sys; compile(pathlib.Path(sys.argv[1]).read_bytes(), sys.argv[1], "exec")' \
+    "${project_dir}/x11-png-owner.py"
 DISPLAY="${DISPLAY:-:0}" python3 -B "${project_dir}/x11-clipboard-watch.py" --check
 systemd-analyze --user verify "${project_dir}/codex-clipboard-bridge.service"
 

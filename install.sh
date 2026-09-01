@@ -8,6 +8,7 @@ installer_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly installer_dir
 readonly bin_target="${HOME}/.local/bin/codex-clipboard-bridge"
 readonly watcher_target="${HOME}/.local/libexec/codex-clipboard-bridge/x11-clipboard-watch.py"
+readonly owner_target="${HOME}/.local/libexec/codex-clipboard-bridge/x11-png-owner.py"
 readonly unit_target="${HOME}/.config/systemd/user/${service_name}"
 readonly data_dir="${HOME}/.local/share/codex-clipboard-bridge"
 backup_dir="${data_dir}/backups/$(date -u +'%Y%m%dT%H%M%SZ')-$$"
@@ -63,6 +64,7 @@ rollback() {
         systemctl --user stop "${service_name}" 2>/dev/null || true
         restore_file "${bin_target}" codex-clipboard-bridge
         restore_file "${watcher_target}" x11-clipboard-watch.py
+        restore_file "${owner_target}" x11-png-owner.py
         restore_file "${unit_target}" "${service_name}"
         systemctl --user daemon-reload || true
         if [[ "$(<"${backup_dir}/service-active.state")" == "active" ]]; then
@@ -86,7 +88,7 @@ main() {
     local command_name
     local tasks_current
 
-    for command_name in bash date flock grep install mktemp python3 sha256sum stat systemctl timeout wl-paste xclip; do
+    for command_name in bash date flock grep install mktemp python3 sha256sum stat systemctl timeout wl-paste; do
         require_command "${command_name}"
     done
     if ! command -v magick >/dev/null 2>&1 &&
@@ -113,6 +115,7 @@ main() {
     chmod 700 -- "${data_dir}" "${data_dir}/backups" "${backup_dir}"
     backup_file "${bin_target}" codex-clipboard-bridge
     backup_file "${watcher_target}" x11-clipboard-watch.py
+    backup_file "${owner_target}" x11-png-owner.py
     backup_file "${unit_target}" "${service_name}"
     if systemctl --user is-active --quiet "${service_name}"; then
         printf 'active\n' >"${backup_dir}/service-active.state"
@@ -125,6 +128,7 @@ main() {
 
     atomic_install 755 "${installer_dir}/codex-clipboard-bridge" "${bin_target}"
     atomic_install 755 "${installer_dir}/x11-clipboard-watch.py" "${watcher_target}"
+    atomic_install 755 "${installer_dir}/x11-png-owner.py" "${owner_target}"
     atomic_install 644 "${installer_dir}/${service_name}" "${unit_target}"
 
     systemctl --user daemon-reload

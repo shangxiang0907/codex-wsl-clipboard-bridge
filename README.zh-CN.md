@@ -1,6 +1,6 @@
 # Codex WSL 剪贴板桥接器
 
-[项目网站](https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/) | [English](./README.md) | [简体中文](./README.zh-CN.md)
+[项目网站](https://shangxiang0907.github.io/codex-wsl-clipboard-bridge/) | [English](./README.md) | [简体中文](./README.zh-CN.md) | [X11 INCR 问题复盘](./BLOG-X11-INCR.zh-CN.md)
 
 这是一个事件驱动的剪贴板兼容桥接服务，让运行在 WSLg 中的 Codex CLI
 可以通过 `Ctrl+V` 粘贴 Windows 截图。
@@ -125,7 +125,9 @@ bash ./uninstall.sh
 - 剪贴板图片只在本机处理；
 - 服务不会打开网络端口；
 - 临时图片保存在权限为 `0700` 的 systemd 运行时目录中，并在处理后删除；
-- X11 需要一个 `xclip` selection owner 进程在内存中持有 PNG，直到剪贴板再次变化；
+- X11 需要随项目安装的 PNG selection owner 进程在内存中持有 PNG，直到剪贴板
+  再次变化；它使用 BIG-REQUESTS 直接传输，以绕过受影响 Codex/arboard 版本中
+  过短的 INCR 超时；
 - 默认拒绝超过 128 MiB 或一亿像素的 BMP 数据；
 - ImageMagick 和 systemd 配置了 CPU、内存、任务数、文件大小和超时限制，
   以降低资源滥用风险。

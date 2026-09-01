@@ -126,8 +126,9 @@ It does not remove apt packages or this Git checkout.
 - The service opens no network sockets.
 - Temporary images live in a `0700` systemd runtime directory and are deleted
   after processing.
-- X11 requires an `xclip` selection-owner process to retain the current PNG in
-  memory until the selection changes.
+- X11 requires the bundled PNG selection-owner process to retain the current
+  PNG in memory until the selection changes. It uses a direct BIG-REQUESTS
+  transfer to avoid the short INCR timeout in affected Codex/arboard versions.
 - Default limits reject BMP payloads larger than 128 MiB or 100 million pixels.
 - ImageMagick and systemd CPU, memory, task, file-size, and timeout limits are
   configured to reduce resource-abuse risk.

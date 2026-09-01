@@ -10,7 +10,11 @@ readonly unit_target="${HOME}/.config/systemd/user/${service_name}"
 readonly data_dir="${HOME}/.local/share/codex-clipboard-bridge"
 
 systemctl --user disable --now "${service_name}" 2>/dev/null || true
-rm -f -- "${bin_target}" "${watcher_dir}/x11-clipboard-watch.py" "${unit_target}"
+rm -f -- \
+    "${bin_target}" \
+    "${watcher_dir}/x11-clipboard-watch.py" \
+    "${watcher_dir}/x11-png-owner.py" \
+    "${unit_target}"
 rmdir -- "${watcher_dir}" 2>/dev/null || true
 systemctl --user daemon-reload
 systemctl --user reset-failed "${service_name}" 2>/dev/null || true
