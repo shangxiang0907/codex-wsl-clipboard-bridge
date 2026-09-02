@@ -164,6 +164,10 @@ codex --image /path/to/image.png "描述这张图片"
 `wl-paste --list-types`、`echo "$DISPLAY"` 和相关服务日志的输出，但不要
 上传包含隐私信息的剪贴板图片。
 
+如果服务显示 `active (running)`，但大小图片突然全部无法粘贴，而且
+`magick identify` 连 `SIGKILL` 都无法终止，请参阅
+[2026-09-02 WSLg 剪贴板桥接卡死记录](./INCIDENT-2026-09-02.zh-CN.md)。
+
 ## 完整排查记录
 
 问题发现过程、逐步诊断、架构原理、软件包影响、目录结构、部署与卸载、

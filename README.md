@@ -165,6 +165,10 @@ If this works while interactive `Ctrl+V` does not, continue with the diagnosis
 in [`BLOG.zh-CN.md`](./BLOG.zh-CN.md) or open an issue with the output of
 `wl-paste --list-types`, `echo "$DISPLAY"`, and the relevant service logs.
 
+If the service remains `active (running)` while all image sizes stop working,
+and a stuck `magick identify` process cannot be killed, see the
+[2026-09-02 WSLg bridge hang incident](./INCIDENT-2026-09-02.zh-CN.md).
+
 ## Detailed troubleshooting record
 
 The complete Chinese investigation, architecture explanation, package-impact
